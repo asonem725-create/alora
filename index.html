@@ -109,20 +109,10 @@
 
 <div class="container">
   <section id="tab-auth" class="hidden">
-    <div class="card" style="max-width:480px;margin:24px auto;text-align:center;">
-      <h3 style="margin-top:0;color:var(--p-blue-d);">İdarəetmə Panelinə Giriş və OTP Təsdiqi</h3>
-      <p style="font-size:13px;opacity:0.78;">Google hesabınla daxil ol. Yeni/təsdiqsiz girişlərdə <b>asonem725@gmail.com</b> ünvanına 6 rəqəmli kod göndərilir; kod yazılmayınca panel açılmır.</p>
+    <div class="card" style="max-width:460px;margin:24px auto;text-align:center;">
+      <h3 style="margin-top:0;color:var(--p-blue-d);">İdarəetmə Panelinə Giriş</h3>
+      <p style="font-size:13px;opacity:0.78;">Google hesabınla daxil ol. Qeydiyyatda olan Gmail-lər panelə daxil ola bilər.</p>
       <button class="b-green" style="width:100%;padding:12px;" onclick="loginGoogle()">Google / Gmail ilə daxil ol</button>
-
-      <div id="otpBox" class="hidden" style="margin-top:16px;text-align:left;background:#FAF8FC;padding:14px;border-radius:14px;border:1px solid var(--border);">
-        <div style="font-size:12px;font-weight:700;color:var(--p-pink-d);margin-bottom:6px;">Sahibin Gmail-inə göndərilən 6 rəqəmli kodu daxil et:</div>
-        <input id="otpInput" maxlength="6" placeholder="Məs: 482910" style="letter-spacing:4px;font-weight:700;text-align:center;" />
-        <div class="row">
-          <button type="button" class="b-blue" style="flex:1;" onclick="verifyOtpCode()">Kodu təsdiqlə</button>
-          <button type="button" class="b-ghost" onclick="resendOtpCode()">Yenidən göndər</button>
-        </div>
-      </div>
-
       <div id="authMsg" style="font-size:12px;color:var(--p-pink-d);margin-top:10px;"></div>
     </div>
   </section>
@@ -309,13 +299,6 @@
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-  const OWNER_OTP_EMAIL = "asonem725@gmail.com";
-  const EMAILJS_CONFIG = {
-    serviceId: "",   // EmailJS Service ID
-    templateId: "",  // EmailJS Template ID
-    publicKey: ""    // EmailJS Public Key
-  };
-
   const firebaseConfig = {
     apiKey: "AIzaSyDXqpjyerIJEzSjpv79ln92i_iQBO3HcZY",
     authDomain: "alora-app-b3d94.firebaseapp.com",
@@ -339,70 +322,11 @@
   const isClothingCat = (cat) => /^(geyim|paltar|köynək|koynek|don|şalvar|salvar|kurtka|palto|clothing)/i.test(String(cat || "").trim());
   const isInStock = (p) => (p.stockStatus || "IN_STOCK") !== "OUT_OF_STOCK";
 
-  let currentUser = null, currentRole = null, otpVerified = false, pendingOtp = null;
-  let rolesMap = {}, namesMap = {};
+  let currentUser = null, currentRole = null, rolesMap = {}, namesMap = {};
   let products = [], orders = [], settlements = {};
   let cart = JSON.parse(localStorage.getItem("alora_cart") || "{}");
   let wish = JSON.parse(localStorage.getItem("alora_wish") || "[]");
   let draftImages = [], activeModalProductId = null, activeModalSize = "", activeModalColor = "";
-
-  function getVerifiedEmails() {
-    return JSON.parse(localStorage.getItem("alora_otp_verified_emails") || "[]");
-  }
-  function markEmailVerified(em) {
-    const list = new Set(getVerifiedEmails());
-    list.add(em.toLowerCase());
-    localStorage.setItem("alora_otp_verified_emails", JSON.stringify([...list]));
-  }
-
-  async function sendOtpToOwner(requesterEmail, requesterName) {
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    pendingOtp = { email: requesterEmail.toLowerCase(), code, expiresAt: Date.now() + 10 * 60 * 1000 };
-    otpBox.classList.remove("hidden");
-
-    if (!EMAILJS_CONFIG.serviceId || !EMAILJS_CONFIG.templateId || !EMAILJS_CONFIG.publicKey) {
-      authMsg.textContent = "EmailJS açarları hələ yazılmayıb. Kod göndərmək üçün EMAILJS_CONFIG-i doldur.";
-      return;
-    }
-    try {
-      const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          service_id: EMAILJS_CONFIG.serviceId,
-          template_id: EMAILJS_CONFIG.templateId,
-          user_id: EMAILJS_CONFIG.publicKey,
-          template_params: {
-            to_email: OWNER_OTP_EMAIL,
-            otp_code: code,
-            requester_email: requesterEmail,
-            requester_name: requesterName || requesterEmail
-          }
-        })
-      });
-      if (!res.ok) throw new Error("EmailJS göndərmə xətası");
-      authMsg.textContent = `6 rəqəmli təsdiq kodu ${OWNER_OTP_EMAIL} ünvanına göndərildi (10 dəqiqə etibarlıdır).`;
-    } catch (e) {
-      authMsg.textContent = "Kod göndərilə bilmədi: " + e.message;
-    }
-  }
-
-  window.resendOtpCode = () => {
-    if (!currentUser) return;
-    sendOtpToOwner(currentUser.email, namesMap[currentUser.email.toLowerCase()] || currentUser.displayName);
-  };
-
-  window.verifyOtpCode = () => {
-    const val = otpInput.value.trim();
-    if (!pendingOtp || Date.now() > pendingOtp.expiresAt) return authMsg.textContent = "Kodun vaxtı bitib. Yenidən göndər.";
-    if (val !== pendingOtp.code) return authMsg.textContent = "Kod səhvdir.";
-    otpVerified = true;
-    markEmailVerified(pendingOtp.email);
-    pendingOtp = null;
-    otpBox.classList.add("hidden");
-    authMsg.textContent = "";
-    showTab("admin");
-  };
 
   function getRegisteredMembers() {
     const entries = Object.entries(rolesMap).map(([em, role]) => ({ email: em, role: String(role || "").toUpperCase(), name: namesMap[em] || em.split("@")[0] }));
@@ -428,7 +352,7 @@
     if (prev && list.some(m => m.email === prev)) pOwner.value = prev;
   }
   function getDisplayName(user) { const em = user.email.toLowerCase(); return namesMap[em] || user.displayName || em; }
-  function userButtonText(user, role) { const name = getDisplayName(user); return (role && otpVerified) ? `${name} (${shortRole(role)})` : `${name} (OTP lazım)`; }
+  function userButtonText(user, role) { const name = getDisplayName(user); return role ? `${name} (${shortRole(role)})` : name; }
   function userPanelHtml(user, role) {
     const em = user.email.toLowerCase();
     const name = getDisplayName(user);
@@ -437,21 +361,21 @@
   }
 
   window.showTab = (t) => {
-    if (t === "admin" && (!currentUser || !otpVerified)) t = "auth";
+    if (t === "admin" && !currentUser) t = "auth";
     ["auth","shop","wishlist","track","admin"].forEach(x => document.getElementById("tab-"+x).classList.add("hidden"));
     document.getElementById("tab-"+t).classList.remove("hidden");
     if (t === "shop") renderShop();
     if (t === "wishlist") renderWish();
     if (t === "admin") renderAdmin();
   };
-  window.openPanel = () => showTab((currentUser && otpVerified) ? "admin" : "auth");
+  window.openPanel = () => showTab(currentUser ? "admin" : "auth");
 
   window.loginGoogle = async () => {
     authMsg.textContent = "";
     try { await signInWithPopup(auth, provider); }
     catch (e) { authMsg.textContent = e.message; }
   };
-  window.logoutGoogle = () => { otpVerified = false; pendingOtp = null; signOut(auth); };
+  window.logoutGoogle = () => signOut(auth);
 
   function syncUserUi() {
     panelBtn.textContent = currentUser ? userButtonText(currentUser, currentRole) : "Gmail ilə Giriş / Panel";
@@ -460,7 +384,7 @@
 
   onAuthStateChanged(auth, async (user) => {
     currentUser = user;
-    if (!user) { currentRole = null; otpVerified = false; syncUserUi(); refreshOwnerSelect(); return; }
+    if (!user) { currentRole = null; syncUserUi(); refreshOwnerSelect(); return; }
     const emailKey = user.email.toLowerCase();
     const ref = doc(db, "alora_roles", emailKey);
     const snap = await getDoc(ref);
@@ -474,17 +398,8 @@
     } else {
       currentRole = null;
     }
-
-    otpVerified = getVerifiedEmails().includes(emailKey);
-    syncUserUi();
-    refreshOwnerSelect();
-
-    if (!otpVerified) {
-      showTab("auth");
-      sendOtpToOwner(emailKey, namesMap[emailKey] || user.displayName);
-    } else if (!document.getElementById("tab-admin").classList.contains("hidden")) {
-      renderAdmin();
-    }
+    syncUserUi(); refreshOwnerSelect();
+    if (!document.getElementById("tab-admin").classList.contains("hidden")) renderAdmin();
   });
 
   onSnapshot(collection(db, "alora_roles"), (snap) => {
@@ -502,18 +417,17 @@
         return `${nm} — <span class="muted-email">${em}</span>`;
       }).join("<br/>") || "Rol yoxdur.";
     }
-    if (otpVerified) renderAdmin();
+    renderAdmin();
   });
 
-  onSnapshot(collection(db, "alora_products"), (snap) => { products = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderShop(); renderWish(); if (otpVerified) renderAdmin(); });
-  onSnapshot(collection(db, "alora_orders"), (snap) => { orders = snap.docs.map(d => d.data()).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); if (otpVerified) renderAdmin(); });
-  onSnapshot(doc(db, "alora_meta", "settlements"), (snap) => { if (snap.exists()) settlements = snap.data(); if (otpVerified) renderAdmin(); });
+  onSnapshot(collection(db, "alora_products"), (snap) => { products = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderShop(); renderWish(); renderAdmin(); });
+  onSnapshot(collection(db, "alora_orders"), (snap) => { orders = snap.docs.map(d => d.data()).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAdmin(); });
+  onSnapshot(doc(db, "alora_meta", "settlements"), (snap) => { if (snap.exists()) settlements = snap.data(); renderAdmin(); });
 
   window.saveRole = async (e) => {
     e.preventDefault();
-    if (currentRole !== "OWNER" || !otpVerified) return alert("Yalnız təsdiqlənmiş Owner rol təyin edə bilər.");
-    const em = rEmail.value.trim().toLowerCase();
-    const nm = rName.value.trim();
+    if (currentRole !== "OWNER") return alert("Yalnız Owner rol təyin edə bilər.");
+    const em = rEmail.value.trim().toLowerCase(), nm = rName.value.trim();
     const payload = { email: em, role: rRole.value };
     if (nm) payload.name = nm;
     await setDoc(doc(db, "alora_roles", em), payload, { merge: true });
@@ -661,7 +575,7 @@
 
   window.saveProduct = async (e) => {
     e.preventDefault();
-    if (currentRole !== "OWNER" || !otpVerified) return alert("Yalnız təsdiqlənmiş Owner məhsul əlavə edə bilər.");
+    if (currentRole !== "OWNER") return alert("Yalnız Owner məhsul əlavə edə bilər.");
     const id = pId.value || ("p" + Date.now()), urls = pImagesUrls.value.split(",").map(s=>s.trim()).filter(Boolean), images = [...draftImages, ...urls].slice(0, 8);
     const clothing = isClothingCat(pCat.value);
     const sizes = clothing ? [...new Set([...Array.from(sizeCheckboxes.querySelectorAll("input:checked")).map(cb=>cb.value), ...pCustomSizes.value.split(",").map(s=>s.trim()).filter(Boolean)])] : [];
@@ -678,7 +592,7 @@
     const pColors = Array.isArray(p.colors)?p.colors:[]; colorCheckboxes.querySelectorAll("input").forEach(cb=>cb.checked=pColors.includes(cb.value)); pCustomColors.value=pColors.filter(c=>!PRESET_COLORS.includes(c)).join(", ");
     productsBox.scrollIntoView({ behavior:"smooth" });
   };
-  window.toggleStockQuick = async (id, nextStock) => { if (currentRole !== "OWNER" || !otpVerified) return; await setDoc(doc(db, "alora_products", id), { stockStatus: nextStock }, { merge: true }); };
+  window.toggleStockQuick = async (id, nextStock) => { if (currentRole !== "OWNER") return; await setDoc(doc(db, "alora_products", id), { stockStatus: nextStock }, { merge: true }); };
   window.updOrder = async (code, field, val) => { await setDoc(doc(db,"alora_orders",code), { [field]:val }, { merge:true }); };
   window.payPartner = async (ownerKey) => { const amt = parseFloat(prompt("Köçürülən məbləğ (AZN):","0")); if (!amt||amt<=0) return; settlements[ownerKey]=(settlements[ownerKey]||0)+amt; await setDoc(doc(db,"alora_meta","settlements"), settlements, { merge:true }); };
 
@@ -690,7 +604,7 @@
   function isOwnerMatch(ownerId, user) { if(!user)return false; const em=user.email.toLowerCase(); return ownerId===em || (currentRole && String(ownerId).toUpperCase()===String(currentRole).toUpperCase()); }
 
   function renderAdmin() {
-    if (!currentUser || !otpVerified) return;
+    if (!currentUser) return;
     if (!currentRole) { activeUserLabel.innerHTML = `${userPanelHtml(currentUser, null)} — Bu Gmail hələ panelə təyin olunmayıb.`; return; }
     const r = currentRole, isOwner = r==="OWNER", isStaff = r==="STAFF", myEmail = currentUser.email.toLowerCase();
     activeUserLabel.innerHTML = userPanelHtml(currentUser, r);
