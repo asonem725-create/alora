@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="az">
 <head>
@@ -220,14 +219,20 @@
     messagingSenderId: "336386269785",
     appId: "1:336386269785:web:507171fec9712987000748",
     measurementId: "G-OLG9447F01"
-  }; //[cite: 2]
+  };
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
 
-  const NAMES = { P1: "Ortaq A", P2: "Ortaq B", OWNER: "Sahib (Owner)", STAFF: "İşçi" };
+  const ROLE_LABELS = { P1: "Ortaq A", P2: "Ortaq B", OWNER: "Owner", STAFF: "İşçi" };
+  const shortRole = (r) => r === "OWNER" ? "Owner" : (ROLE_LABELS[r] || r);
+  const userBadgeText = (user, role) => {
+    const baseName = user.displayName || user.email;
+    return role ? `${baseName} (${shortRole(role)})` : baseName;
+  };
+
   let currentUser = null, currentRole = null, rolesMap = {};
   let products = [], orders = [], settlements = { P1: 0, P2: 0 };
   let cart = JSON.parse(localStorage.getItem("alora_cart") || "{}");
@@ -250,21 +255,26 @@
   };
   window.logoutGoogle = () => signOut(auth);
 
+  function syncUserUi() {
+    panelBtn.textContent = currentUser ? userBadgeText(currentUser, currentRole) : "Gmail ilə Giriş / Panel";
+    logoutBtn.classList.toggle("hidden", !currentUser);
+  }
+
   onAuthStateChanged(auth, async (user) => {
     currentUser = user;
-    panelBtn.textContent = user ? user.email : "Gmail ilə Giriş / Panel";
-    logoutBtn.classList.toggle("hidden", !user);
-    if (!user) { currentRole = null; return; }
-    const ref = doc(db, "alora_roles", user.email.toLowerCase());
+    if (!user) { currentRole = null; syncUserUi(); return; }
+    const emailKey = user.email.toLowerCase();
+    const ref = doc(db, "alora_roles", emailKey);
     const snap = await getDoc(ref);
     if (snap.exists()) {
       currentRole = snap.data().role;
     } else if (!Object.keys(rolesMap).length) {
       currentRole = "OWNER";
-      await setDoc(ref, { email: user.email.toLowerCase(), role: "OWNER" });
+      await setDoc(ref, { email: emailKey, role: "OWNER" });
     } else {
       currentRole = null;
     }
+    syncUserUi();
     if (!document.getElementById("tab-admin").classList.contains("hidden")) renderAdmin();
   });
 
@@ -272,7 +282,8 @@
     rolesMap = {};
     snap.forEach(d => rolesMap[d.id] = d.data().role);
     if (currentUser && rolesMap[currentUser.email.toLowerCase()]) currentRole = rolesMap[currentUser.email.toLowerCase()];
-    if (rolesList) rolesList.innerHTML = Object.entries(rolesMap).map(([em,r]) => `${em} → <b>${NAMES[r]||r}</b>`).join("<br/>") || "Rol yoxdur.";
+    syncUserUi();
+    if (rolesList) rolesList.innerHTML = Object.entries(rolesMap).map(([em,r]) => `${em} → <b>${ROLE_LABELS[r]||r}</b>`).join("<br/>") || "Rol yoxdur.";
     renderAdmin();
   });
 
@@ -293,7 +304,7 @@
 
   window.saveRole = async (e) => {
     e.preventDefault();
-    if (currentRole !== "OWNER") return alert("Yalnız Sahib rol təyin edə bilər.");
+    if (currentRole !== "OWNER") return alert("Yalnız Owner rol təyin edə bilər.");
     const em = rEmail.value.trim().toLowerCase();
     await setDoc(doc(db, "alora_roles", em), { email: em, role: rRole.value });
     e.target.reset();
@@ -369,7 +380,7 @@
 
   window.saveProduct = async (e) => {
     e.preventDefault();
-    if (currentRole !== "OWNER") return alert("Yalnız Sahib məhsul əlavə edə bilər.");
+    if (currentRole !== "OWNER") return alert("Yalnız Owner məhsul əlavə edə bilər.");
     const id = pId.value || ("p" + Date.now());
     const prev = products.find(x=>x.id===id);
     const uploaded = await filesToDataUrls(pImagesFiles.files);
@@ -412,11 +423,11 @@
   function renderAdmin() {
     if (!currentUser) return;
     if (!currentRole) {
-      activeUserLabel.textContent = `${currentUser.email} — Bu Gmail hələ panelə təyin olunmayıb.`;
+      activeUserLabel.textContent = `${userBadgeText(currentUser, null)} — Bu Gmail hələ panelə təyin olunmayıb.`;
       return;
     }
     const r = currentRole, isOwner = r==="OWNER", isStaff = r==="STAFF";
-    activeUserLabel.textContent = `${currentUser.email} — ${NAMES[r]}`;
+    activeUserLabel.textContent = userBadgeText(currentUser, r);
     usersBox.classList.toggle("hidden", !isOwner);
     productsBox.classList.toggle("hidden", !isOwner);
     financeBox.classList.toggle("hidden", isStaff);
@@ -427,11 +438,11 @@
     else { const s=p[r], paid=settlements[r]||0, net=s.sales-s.fee; adminStats.innerHTML = `<div class="stat"><div class="lbl">Satış</div><div class="val">${s.sales.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Kuryer 25%</div><div class="val">${s.fee.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Qalan</div><div class="val">${(net-paid).toFixed(2)} AZN</div></div>`; }
 
     productsTable.innerHTML = products.filter(pr=>isOwner||pr.ownerId===r).map(pr=>`
-      <tr><td>${(pr.images||[]).slice(0,3).map(s=>`<img class="thumb" src="${s}"/>`).join("")||"—"}</td><td><b>${pr.name}</b></td><td>${pr.cat}</td><td>${pr.sale??pr.price} AZN</td><td>${NAMES[pr.ownerId]}</td><td>${isOwner?`<button class="b-ghost" onclick="editProduct('${pr.id}')">Redaktə</button>`:""}</td></tr>`).join("");
+      <tr><td>${(pr.images||[]).slice(0,3).map(s=>`<img class="thumb" src="${s}"/>`).join("")||"—"}</td><td><b>${pr.name}</b></td><td>${pr.cat}</td><td>${pr.sale??pr.price} AZN</td><td>${ROLE_LABELS[pr.ownerId]}</td><td>${isOwner?`<button class="b-ghost" onclick="editProduct('${pr.id}')">Redaktə</button>`:""}</td></tr>`).join("");
 
     const vis = orders.filter(o=>isOwner||isStaff||o.items.some(it=>it.ownerIdSnapshot===r));
     ordersTable.innerHTML = vis.map(o=>{
-      const fee = o.items.filter(it=>isOwner||it.ownerIdSnapshot===r).reduce((s,it)=>s+(o.deliverer==="COURIER"?it.qty*it.priceSnapshot*0.25:0),0);
+      const fee = o.items.filter(it=>isOwner||it.ownerIdSnapshot===r).reduce((s,it)=>(o.deliverer==="COURIER"?it.qty*it.priceSnapshot*0.25:0),0);
       return `<tr>
         <td><b>${o.code}</b></td><td>${o.name} ${o.surname}<br/><span style="opacity:0.65;">${o.phone}</span></td>
         <td>${o.items.filter(it=>isOwner||isStaff||it.ownerIdSnapshot===r).map(it=>`${it.name} x${it.qty}`).join("<br/>")}</td>
@@ -444,7 +455,7 @@
     const keys = isOwner ? ["P1","P2"] : (r==="P1"||r==="P2"?[r]:[]);
     financeTable.innerHTML = keys.map(k=>{
       const s=p[k], net=s.sales-s.fee, paid=settlements[k]||0;
-      return `<tr><td><b>${NAMES[k]}</b></td><td>${s.sales.toFixed(2)}</td><td>${s.fee.toFixed(2)}</td><td><b>${net.toFixed(2)}</b></td><td>${paid.toFixed(2)}</td><td><b>${(net-paid).toFixed(2)} AZN</b></td><td>${isOwner?`<button class="b-pink" onclick="payPartner('${k}')">Ödəniş etdim</button>`:"—"}</td></tr>`;
+      return `<tr><td><b>${ROLE_LABELS[k]}</b></td><td>${s.sales.toFixed(2)}</td><td>${s.fee.toFixed(2)}</td><td><b>${net.toFixed(2)}</b></td><td>${paid.toFixed(2)}</td><td><b>${(net-paid).toFixed(2)} AZN</b></td><td>${isOwner?`<button class="b-pink" onclick="payPartner('${k}')">Ödəniş etdim</button>`:"—"}</td></tr>`;
     }).join("");
   }
 
