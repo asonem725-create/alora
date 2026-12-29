@@ -1,1 +1,460 @@
 
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ALORA — Pastel Mağaza və İdarəetmə</title>
+  <style>
+    :root {
+      --bg: #FDF9F6; --surface: #FFFFFF;
+      --p-pink: #FADCE4; --p-pink-d: #A64D68;
+      --p-green: #DCEEE5; --p-green-d: #3E6B58;
+      --p-blue: #DCEBFA; --p-blue-d: #3B628A;
+      --p-purple: #E8DDF7; --p-lilac: #EFE3FA; --p-yellow: #FFF2CC; --p-yellow-d: #8A6D1B;
+      --ink: #373B44; --border: rgba(55, 59, 68, 0.12);
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; color: var(--ink); min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 10%, var(--p-pink) 0%, transparent 34%),
+        radial-gradient(circle at 90% 12%, var(--p-blue) 0%, transparent 36%),
+        radial-gradient(circle at 80% 88%, var(--p-lilac) 0%, transparent 38%),
+        radial-gradient(circle at 18% 86%, var(--p-green) 0%, transparent 34%),
+        var(--bg);
+    }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: 3px; color: var(--p-blue-d); }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button { border: none; border-radius: 12px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .b-pink { background: var(--p-pink); color: var(--p-pink-d); }
+    .b-green { background: var(--p-green); color: var(--p-green-d); }
+    .b-blue { background: var(--p-blue); color: var(--p-blue-d); }
+    .b-lilac { background: var(--p-lilac); color: var(--ink); }
+    .b-yellow { background: var(--p-yellow); color: var(--p-yellow-d); }
+    .b-ghost { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
+    .layout { display: grid; gap: 20px; grid-template-columns: 1fr 345px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 20px rgba(55,59,68,0.04); }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--p-yellow); color: var(--p-yellow-d); }
+    .price { font-size: 18px; font-weight: 800; color: var(--p-green-d); }
+    .old { font-size: 12px; text-decoration: line-through; opacity: 0.45; margin-left: 6px; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--border); font-size: 13px; margin-bottom: 8px; background: #FAF8FC; color: var(--ink); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stat-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 14px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .stat .lbl { font-size: 11px; opacity: 0.7; }
+    .stat .val { font-size: 18px; font-weight: 800; color: var(--p-blue-d); margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .hidden { display: none !important; }
+    .form-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+    .gallery { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+    .gallery img { width: 100%; min-width: 130px; height: 125px; object-fit: cover; border-radius: 12px; background: var(--p-purple); }
+    .thumb { width: 38px; height: 38px; object-fit: cover; border-radius: 8px; margin-right: 4px; }
+    .log-box { font-size: 11px; background: var(--p-lilac); padding: 8px; border-radius: 10px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <span class="brand">ALORA</span>
+    <span class="badge">AZN • Firebase</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="b-blue" onclick="showTab('shop')">Mağaza</button>
+    <button class="b-ghost" onclick="showTab('wishlist')">Seçilmişlər (<span id="wishCount">0</span>)</button>
+    <button class="b-ghost" onclick="showTab('track')">Sifariş İzlə</button>
+    <button id="panelBtn" class="b-lilac" onclick="openPanel()">Gmail ilə Giriş / Panel</button>
+    <button id="logoutBtn" class="b-pink hidden" onclick="logoutGoogle()">Çıxış</button>
+  </div>
+</header>
+
+<div class="container">
+  <section id="tab-auth" class="hidden">
+    <div class="card" style="max-width:460px;margin:24px auto;text-align:center;">
+      <h3 style="margin-top:0;color:var(--p-blue-d);">İdarəetmə Panelinə Giriş</h3>
+      <p style="font-size:13px;opacity:0.78;">Google hesabınla daxil ol. İlk daxil olan Gmail avtomatik <b>Sahib (Owner)</b> rolunu alır; ortaqları paneldən əlavə edə bilərsən.</p>
+      <button class="b-green" style="width:100%;padding:12px;" onclick="loginGoogle()">Google / Gmail ilə daxil ol</button>
+      <div id="authMsg" style="font-size:12px;color:var(--p-pink-d);margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <section id="tab-shop">
+    <div class="layout">
+      <div>
+        <div class="card" style="padding:12px;">
+          <div class="row">
+            <input id="searchInput" placeholder="Məhsul axtar..." style="max-width:240px;margin:0;" oninput="renderShop()" />
+            <select id="catFilter" style="max-width:165px;margin:0;" onchange="renderShop()"></select>
+            <select id="tagFilter" style="max-width:145px;margin:0;" onchange="renderShop()">
+              <option value="">Hamısı</option><option>Yeni</option><option>Seçilmiş</option><option>Bestseller</option>
+            </select>
+          </div>
+        </div>
+        <div id="productGrid" class="grid"></div>
+      </div>
+
+      <aside class="card" style="height:fit-content;">
+        <h3 style="margin-top:0;color:var(--p-pink-d);">Səbət və Sifariş</h3>
+        <div id="cartList" style="margin-bottom:10px;font-size:13px;"></div>
+        <div class="row" style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px;">
+          <strong>Cəmi:</strong>
+          <strong id="cartTotal" style="color:var(--p-green-d);font-size:16px;">0.00 AZN</strong>
+        </div>
+        <form id="orderForm" onsubmit="placeOrder(event)">
+          <input id="custName" required placeholder="Ad" />
+          <input id="custSurname" required placeholder="Soyad" />
+          <input id="custPhone" required placeholder="Telefon nömrəsi" />
+          <textarea id="custNote" rows="2" placeholder="Əlavə qeyd (istəyə bağlı)"></textarea>
+          <button type="submit" class="b-pink" style="width:100%;">Sifarişi tamamla</button>
+        </form>
+        <div id="orderSuccess" class="hidden" style="margin-top:12px;background:var(--p-green);padding:12px;border-radius:14px;">
+          <div style="font-size:13px;font-weight:700;color:var(--p-green-d);">Sifariş qeydə alındı!</div>
+          <div class="row" style="background:#fff;padding:8px;border-radius:10px;margin:8px 0;">
+            <strong id="createdCode" style="font-family:monospace;"></strong>
+            <button type="button" class="b-ghost" onclick="copyCode()" style="padding:4px 8px;font-size:11px;">Kopyala</button>
+          </div>
+          <a id="waShare" target="_blank" style="display:block;text-align:center;text-decoration:none;background:var(--p-blue-d);color:#fff;padding:8px;border-radius:12px;font-size:13px;font-weight:600;">WhatsApp-da paylaş</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-wishlist" class="hidden">
+    <div class="card"><h3 style="margin-top:0;color:var(--p-pink-d);">Seçilmiş məhsullar</h3><div id="wishGrid" class="grid"></div></div>
+  </section>
+
+  <section id="tab-track" class="hidden">
+    <div class="card" style="max-width:540px;margin:0 auto;">
+      <h3 style="margin-top:0;color:var(--p-blue-d);">Sifariş statusunu izlə</h3>
+      <div class="row">
+        <input id="trackCodeInput" placeholder="Məs: ALR-XXXX" style="margin:0;" />
+        <button class="b-blue" onclick="trackOrder()">Axtar</button>
+      </div>
+      <div id="trackResult" style="margin-top:14px;font-size:13px;"></div>
+    </div>
+  </section>
+
+  <section id="tab-admin" class="hidden">
+    <div class="card">
+      <div class="row">
+        <strong id="activeUserLabel" style="color:var(--p-blue-d);"></strong>
+        <button class="b-yellow" onclick="exportCSV()">CSV</button>
+      </div>
+    </div>
+
+    <div id="adminStats" class="stat-grid"></div>
+
+    <div id="usersBox" class="card">
+      <h3 style="margin-top:0;color:var(--p-blue-d);">Rol İdarəetməsi (Gmail)</h3>
+      <form onsubmit="saveRole(event)" class="form-grid">
+        <input id="rEmail" type="email" required placeholder="ortaq@gmail.com" />
+        <select id="rRole">
+          <option value="OWNER">Sahib (Owner)</option>
+          <option value="P1">Ortaq A</option>
+          <option value="P2">Ortaq B</option>
+          <option value="STAFF">İşçi</option>
+        </select>
+        <button class="b-green" type="submit">Rol təyin et</button>
+      </form>
+      <div id="rolesList" class="log-box"></div>
+    </div>
+
+    <div id="productsBox" class="card">
+      <h3 style="margin-top:0;color:var(--p-green-d);">Məhsullar (Çoxlu şəkil)</h3>
+      <form onsubmit="saveProduct(event)" class="form-grid">
+        <input id="pId" type="hidden" />
+        <input id="pName" required placeholder="Məhsul adı" />
+        <input id="pCat" required placeholder="Kateqoriya" />
+        <input id="pPrice" type="number" step="0.01" required placeholder="Qiymət (AZN)" />
+        <input id="pSale" type="number" step="0.01" placeholder="Endirimli qiymət" />
+        <select id="pOwner"><option value="P1">Ortaq A</option><option value="P2">Ortaq B</option></select>
+        <select id="pBadge"><option value="">Etiketsiz</option><option>Yeni</option><option>Seçilmiş</option><option>Bestseller</option></select>
+        <input id="pImagesFiles" type="file" accept="image/*" multiple />
+        <input id="pImagesUrls" placeholder="Şəkil URL-ləri (vergüllə ayır)" />
+        <button class="b-blue" type="submit">Yadda saxla</button>
+      </form>
+      <div style="overflow-x:auto;margin-top:10px;">
+        <table><thead><tr><th>Şəkillər</th><th>Ad</th><th>Kateqoriya</th><th>Qiymət</th><th>Sahib</th><th>Əməliyyat</th></tr></thead><tbody id="productsTable"></tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--p-pink-d);">Sifarişlər və Çatdırılma</h3>
+      <div style="overflow-x:auto;">
+        <table><thead><tr><th>Kod</th><th>Müştəri</th><th>Məhsullar</th><th>Çatdıran</th><th>Kuryer 25%</th><th>Status</th></tr></thead><tbody id="ordersTable"></tbody></table>
+      </div>
+    </div>
+
+    <div id="financeBox" class="card">
+      <h3 style="margin-top:0;color:var(--p-blue-d);">Maliyyə Bölgüsü</h3>
+      <div style="overflow-x:auto;">
+        <table><thead><tr><th>İştirakçı</th><th>Satış</th><th>Kuryer 25%</th><th>Xalis</th><th>Köçürülüb</th><th>Qalan</th><th>Əməliyyat</th></tr></thead><tbody id="financeTable"></tbody></table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDXqpjyerIJEzSjpv79ln92i_iQBO3HcZY",
+    authDomain: "alora-app-b3d94.firebaseapp.com",
+    databaseURL: "https://alora-app-b3d94-default-rtdb.firebaseio.com",
+    projectId: "alora-app-b3d94",
+    storageBucket: "alora-app-b3d94.firebasestorage.app",
+    messagingSenderId: "336386269785",
+    appId: "1:336386269785:web:507171fec9712987000748",
+    measurementId: "G-OLG9447F01"
+  }; //[cite: 2]
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  const NAMES = { P1: "Ortaq A", P2: "Ortaq B", OWNER: "Sahib (Owner)", STAFF: "İşçi" };
+  let currentUser = null, currentRole = null, rolesMap = {};
+  let products = [], orders = [], settlements = { P1: 0, P2: 0 };
+  let cart = JSON.parse(localStorage.getItem("alora_cart") || "{}");
+  let wish = JSON.parse(localStorage.getItem("alora_wish") || "[]");
+
+  window.showTab = (t) => {
+    if (t === "admin" && !currentUser) t = "auth";
+    ["auth","shop","wishlist","track","admin"].forEach(x => document.getElementById("tab-"+x).classList.add("hidden"));
+    document.getElementById("tab-"+t).classList.remove("hidden");
+    if (t === "shop") renderShop();
+    if (t === "wishlist") renderWish();
+    if (t === "admin") renderAdmin();
+  };
+  window.openPanel = () => showTab(currentUser ? "admin" : "auth");
+
+  window.loginGoogle = async () => {
+    authMsg.textContent = "";
+    try { await signInWithPopup(auth, provider); }
+    catch (e) { authMsg.textContent = e.message; }
+  };
+  window.logoutGoogle = () => signOut(auth);
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    panelBtn.textContent = user ? user.email : "Gmail ilə Giriş / Panel";
+    logoutBtn.classList.toggle("hidden", !user);
+    if (!user) { currentRole = null; return; }
+    const ref = doc(db, "alora_roles", user.email.toLowerCase());
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      currentRole = snap.data().role;
+    } else if (!Object.keys(rolesMap).length) {
+      currentRole = "OWNER";
+      await setDoc(ref, { email: user.email.toLowerCase(), role: "OWNER" });
+    } else {
+      currentRole = null;
+    }
+    if (!document.getElementById("tab-admin").classList.contains("hidden")) renderAdmin();
+  });
+
+  onSnapshot(collection(db, "alora_roles"), (snap) => {
+    rolesMap = {};
+    snap.forEach(d => rolesMap[d.id] = d.data().role);
+    if (currentUser && rolesMap[currentUser.email.toLowerCase()]) currentRole = rolesMap[currentUser.email.toLowerCase()];
+    if (rolesList) rolesList.innerHTML = Object.entries(rolesMap).map(([em,r]) => `${em} → <b>${NAMES[r]||r}</b>`).join("<br/>") || "Rol yoxdur.";
+    renderAdmin();
+  });
+
+  onSnapshot(collection(db, "alora_products"), (snap) => {
+    products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderShop(); renderWish(); renderAdmin();
+  });
+
+  onSnapshot(collection(db, "alora_orders"), (snap) => {
+    orders = snap.docs.map(d => d.data()).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+    renderAdmin();
+  });
+
+  onSnapshot(doc(db, "alora_meta", "settlements"), (snap) => {
+    if (snap.exists()) settlements = snap.data();
+    renderAdmin();
+  });
+
+  window.saveRole = async (e) => {
+    e.preventDefault();
+    if (currentRole !== "OWNER") return alert("Yalnız Sahib rol təyin edə bilər.");
+    const em = rEmail.value.trim().toLowerCase();
+    await setDoc(doc(db, "alora_roles", em), { email: em, role: rRole.value });
+    e.target.reset();
+  };
+
+  window.toggleWish = (id) => { wish = wish.includes(id) ? wish.filter(x=>x!==id) : [...wish,id]; localStorage.setItem("alora_wish",JSON.stringify(wish)); renderShop(); renderWish(); };
+  window.addCart = (id) => { cart[id]=(cart[id]||0)+1; localStorage.setItem("alora_cart",JSON.stringify(cart)); renderCart(); };
+  window.chCart = (id,d) => { cart[id]=(cart[id]||0)+d; if(cart[id]<=0) delete cart[id]; localStorage.setItem("alora_cart",JSON.stringify(cart)); renderCart(); };
+
+  function renderShop() {
+    wishCount.textContent = wish.length;
+    const cats = ["Hamısı", ...new Set(products.map(p=>p.cat))];
+    const prev = catFilter.value || "Hamısı";
+    catFilter.innerHTML = cats.map(c => `<option ${c===prev?"selected":""}>${c}</option>`).join("");
+    const q = searchInput.value.toLowerCase(), c = catFilter.value, tag = tagFilter.value;
+    const list = products.filter(p => (c==="Hamısı"||p.cat===c) && (!tag||p.badge===tag) && p.name.toLowerCase().includes(q));
+    productGrid.innerHTML = list.map(p => `
+      <div class="card" style="margin:0;">
+        <div class="gallery">${(p.images?.length?p.images:[""]).map(src => src?`<img src="${src}"/>`:`<div style="width:100%;height:125px;border-radius:12px;background:var(--p-purple);display:flex;align-items:center;justify-content:center;font-size:12px;">ALORA</div>`).join("")}</div>
+        <div class="row"><span style="font-size:11px;opacity:0.7;">${p.cat}</span>${p.badge?`<span class="badge">${p.badge}</span>`:""}</div>
+        <h4 style="margin:6px 0 4px;">${p.name}</h4>
+        <div class="price">${Number(p.sale??p.price).toFixed(2)} AZN ${p.sale?`<span class="old">${Number(p.price).toFixed(2)} AZN</span>`:""}</div>
+        <div class="row" style="margin-top:10px;">
+          <button class="b-pink" style="flex:1;" onclick="addCart('${p.id}')">Səbətə at</button>
+          <button class="b-ghost" onclick="toggleWish('${p.id}')">${wish.includes(p.id)?"♥":"♡"}</button>
+        </div>
+      </div>`).join("") || "<p>Məhsul yoxdur.</p>";
+    renderCart();
+  }
+
+  function renderWish() {
+    const list = products.filter(p => wish.includes(p.id));
+    wishGrid.innerHTML = list.map(p => `<div class="card" style="margin:0;"><h4>${p.name}</h4><div class="price">${Number(p.sale??p.price).toFixed(2)} AZN</div><button class="b-pink" style="margin-top:8px;" onclick="addCart('${p.id}');showTab('shop')">Səbətə at</button></div>`).join("") || "<p>Seçilmiş yoxdur.</p>";
+  }
+
+  function renderCart() {
+    let total = 0;
+    cartList.innerHTML = Object.entries(cart).map(([id,qty])=>{
+      const p = products.find(x=>x.id===id); if(!p) return "";
+      const pr = Number(p.sale??p.price); total += pr*qty;
+      return `<div class="row" style="margin-bottom:6px;"><span>${p.name}</span><span><button class="b-ghost" style="padding:2px 6px;" onclick="chCart('${id}',-1)">-</button> <b>${qty}</b> <button class="b-ghost" style="padding:2px 6px;" onclick="chCart('${id}',1)">+</button></span></div>`;
+    }).join("") || "<span style='opacity:0.6;'>Səbət boşdur.</span>";
+    cartTotal.textContent = total.toFixed(2) + " AZN";
+  }
+
+  window.placeOrder = async (e) => {
+    e.preventDefault();
+    const items = Object.entries(cart).map(([id,qty])=>{ const p=products.find(x=>x.id===id); return p?{name:p.name,qty,priceSnapshot:Number(p.sale??p.price),ownerIdSnapshot:p.ownerId}:null; }).filter(Boolean);
+    if (!items.length) return alert("Səbət boşdur!");
+    const code = "ALR-" + Math.random().toString(36).substring(2,8).toUpperCase();
+    await setDoc(doc(db, "alora_orders", code), {
+      code, name:custName.value.trim(), surname:custSurname.value.trim(), phone:custPhone.value.trim(),
+      note:custNote.value.trim(), items, deliverer:"COURIER", status:"Yeni sifariş", createdAt:Date.now()
+    });
+    cart = {}; localStorage.setItem("alora_cart","{}"); renderCart(); orderForm.reset();
+    createdCode.textContent = code;
+    waShare.href = "https://wa.me/?text=" + encodeURIComponent("ALORA sifariş kodum: " + code);
+    orderSuccess.classList.remove("hidden");
+  };
+
+  window.copyCode = () => { navigator.clipboard?.writeText(createdCode.textContent); alert("Kopyalandı!"); };
+  window.trackOrder = () => {
+    const code = trackCodeInput.value.trim().toUpperCase();
+    const o = orders.find(x=>x.code===code);
+    trackResult.innerHTML = o ? `<div class="log-box"><b>${o.code}</b> — ${o.status}<br/>Çatdıran: ${o.deliverer==="COURIER"?"Kuryer (25%)":"Ortaqlar (0%)"}</div>` : "Tapılmadı.";
+  };
+
+  function filesToDataUrls(files) {
+    return Promise.all(Array.from(files||[]).map(f => new Promise(res => {
+      const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f);
+    })));
+  }
+
+  window.saveProduct = async (e) => {
+    e.preventDefault();
+    if (currentRole !== "OWNER") return alert("Yalnız Sahib məhsul əlavə edə bilər.");
+    const id = pId.value || ("p" + Date.now());
+    const prev = products.find(x=>x.id===id);
+    const uploaded = await filesToDataUrls(pImagesFiles.files);
+    const urls = pImagesUrls.value.split(",").map(s=>s.trim()).filter(Boolean);
+    const images = (uploaded.length||urls.length) ? [...uploaded,...urls] : (prev?.images||[]);
+    await setDoc(doc(db, "alora_products", id), {
+      name:pName.value.trim(), cat:pCat.value.trim(), price:parseFloat(pPrice.value),
+      sale:pSale.value?parseFloat(pSale.value):null, ownerId:pOwner.value, badge:pBadge.value||null, images
+    });
+    pId.value=""; pImagesFiles.value=""; e.target.reset();
+  };
+
+  window.editProduct = (id) => { const p=products.find(x=>x.id===id); if(!p)return; pId.value=p.id; pName.value=p.name; pCat.value=p.cat; pPrice.value=p.price; pSale.value=p.sale??""; pOwner.value=p.ownerId; pBadge.value=p.badge??""; };
+  window.updOrder = async (code, field, val) => { await setDoc(doc(db,"alora_orders",code), { [field]:val }, { merge:true }); };
+  window.payPartner = async (id) => {
+    const amt = parseFloat(prompt("Köçürülən məbləğ (AZN):","0"));
+    if (!amt||amt<=0) return;
+    settlements[id] = (settlements[id]||0) + amt;
+    await setDoc(doc(db,"alora_meta","settlements"), settlements, { merge:true });
+  };
+
+  function calc() {
+    const p = { P1:{sales:0,fee:0}, P2:{sales:0,fee:0} };
+    let totalSales=0, totalFee=0;
+    orders.forEach(o=>{
+      if (o.status==="Ləğv edildi"||o.status==="Geri qaytarıldı") return;
+      o.items.forEach(it=>{
+        const l = it.qty * it.priceSnapshot;
+        totalSales += l;
+        if (p[it.ownerIdSnapshot]) p[it.ownerIdSnapshot].sales += l;
+        if (o.deliverer === "COURIER") {
+          const f = l * 0.25; totalFee += f;
+          if (p[it.ownerIdSnapshot]) p[it.ownerIdSnapshot].fee += f;
+        }
+      });
+    });
+    return { p, totalSales, totalFee };
+  }
+
+  function renderAdmin() {
+    if (!currentUser) return;
+    if (!currentRole) {
+      activeUserLabel.textContent = `${currentUser.email} — Bu Gmail hələ panelə təyin olunmayıb.`;
+      return;
+    }
+    const r = currentRole, isOwner = r==="OWNER", isStaff = r==="STAFF";
+    activeUserLabel.textContent = `${currentUser.email} — ${NAMES[r]}`;
+    usersBox.classList.toggle("hidden", !isOwner);
+    productsBox.classList.toggle("hidden", !isOwner);
+    financeBox.classList.toggle("hidden", isStaff);
+
+    const { p, totalSales, totalFee } = calc();
+    if (isOwner) adminStats.innerHTML = `<div class="stat"><div class="lbl">Ümumi satış</div><div class="val">${totalSales.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Kuryer 25%</div><div class="val">${totalFee.toFixed(2)} AZN</div></div>`;
+    else if (isStaff) adminStats.innerHTML = `<div class="stat"><div class="lbl">Sifarişlər</div><div class="val">${orders.length}</div></div>`;
+    else { const s=p[r], paid=settlements[r]||0, net=s.sales-s.fee; adminStats.innerHTML = `<div class="stat"><div class="lbl">Satış</div><div class="val">${s.sales.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Kuryer 25%</div><div class="val">${s.fee.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Qalan</div><div class="val">${(net-paid).toFixed(2)} AZN</div></div>`; }
+
+    productsTable.innerHTML = products.filter(pr=>isOwner||pr.ownerId===r).map(pr=>`
+      <tr><td>${(pr.images||[]).slice(0,3).map(s=>`<img class="thumb" src="${s}"/>`).join("")||"—"}</td><td><b>${pr.name}</b></td><td>${pr.cat}</td><td>${pr.sale??pr.price} AZN</td><td>${NAMES[pr.ownerId]}</td><td>${isOwner?`<button class="b-ghost" onclick="editProduct('${pr.id}')">Redaktə</button>`:""}</td></tr>`).join("");
+
+    const vis = orders.filter(o=>isOwner||isStaff||o.items.some(it=>it.ownerIdSnapshot===r));
+    ordersTable.innerHTML = vis.map(o=>{
+      const fee = o.items.filter(it=>isOwner||it.ownerIdSnapshot===r).reduce((s,it)=>s+(o.deliverer==="COURIER"?it.qty*it.priceSnapshot*0.25:0),0);
+      return `<tr>
+        <td><b>${o.code}</b></td><td>${o.name} ${o.surname}<br/><span style="opacity:0.65;">${o.phone}</span></td>
+        <td>${o.items.filter(it=>isOwner||isStaff||it.ownerIdSnapshot===r).map(it=>`${it.name} x${it.qty}`).join("<br/>")}</td>
+        <td>${isOwner?`<select onchange="updOrder('${o.code}','deliverer',this.value)" style="margin:0;"><option value="COURIER" ${o.deliverer==='COURIER'?'selected':''}>Kuryer (25%)</option><option value="PARTNERS" ${o.deliverer==='PARTNERS'?'selected':''}>Ortaqlar (0%)</option></select>`:(o.deliverer==="COURIER"?"Kuryer":"Ortaqlar")}</td>
+        <td>${isStaff?"—":fee.toFixed(2)+" AZN"}</td>
+        <td><select onchange="updOrder('${o.code}','status',this.value)" style="margin:0;">${["Yeni sifariş","Təsdiqləndi","Hazırlanır","Hazırdır","Təhvil verildi","Ləğv edildi","Geri qaytarıldı"].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join("")}</select></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="6">Sifariş yoxdur.</td></tr>`;
+
+    const keys = isOwner ? ["P1","P2"] : (r==="P1"||r==="P2"?[r]:[]);
+    financeTable.innerHTML = keys.map(k=>{
+      const s=p[k], net=s.sales-s.fee, paid=settlements[k]||0;
+      return `<tr><td><b>${NAMES[k]}</b></td><td>${s.sales.toFixed(2)}</td><td>${s.fee.toFixed(2)}</td><td><b>${net.toFixed(2)}</b></td><td>${paid.toFixed(2)}</td><td><b>${(net-paid).toFixed(2)} AZN</b></td><td>${isOwner?`<button class="b-pink" onclick="payPartner('${k}')">Ödəniş etdim</button>`:"—"}</td></tr>`;
+    }).join("");
+  }
+
+  window.exportCSV = () => {
+    let csv="Kod,Musteri,Catdiran,Status\n";
+    orders.forEach(o=>csv+=`${o.code},"${o.name} ${o.surname}",${o.deliverer},${o.status}\n`);
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})); a.download="alora-firebase.csv"; a.click();
+  };
+
+  renderShop();
+</script>
+</body>
+</html>
