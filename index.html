@@ -67,7 +67,9 @@
     .cover-wrap img { max-width: 100%; max-height: 225px; width: auto; height: auto; object-fit: contain; display: block; border-radius: 10px; }
     .img-count-pill { position: absolute; right: 8px; bottom: 8px; background: rgba(55,59,68,0.78); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
     .thumb { width: 44px; height: 44px; object-fit: contain; background: #F7F4FA; border-radius: 8px; margin-right: 4px; border: 1px solid var(--border); }
-    .log-box { font-size: 11px; background: var(--p-lilac); padding: 8px; border-radius: 10px; margin-top: 6px; }
+    .log-box { font-size: 12px; background: var(--p-lilac); padding: 10px; border-radius: 12px; margin-top: 8px; }
+    .role-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .role-row:last-child { border-bottom: none; }
     .muted-email { font-size: 12px; opacity: 0.72; font-weight: 500; }
     .draft-imgs { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; padding: 10px; border-radius: 14px; border: 1px dashed var(--border); background: #FAF8FC; }
     .draft-item { position: relative; width: 92px; border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 4px; text-align: center; }
@@ -297,7 +299,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDXqpjyerIJEzSjpv79ln92i_iQBO3HcZY",
@@ -360,6 +362,21 @@
     return `${name}${roleText} <span class="muted-email">• Google: ${em}</span>`;
   }
 
+  function renderRolesList() {
+    if (!rolesList) return;
+    const entries = Object.entries(rolesMap);
+    if (!entries.length) { rolesList.textContent = "Rol yoxdur."; return; }
+    const myEmail = currentUser?.email?.toLowerCase() || "";
+    rolesList.innerHTML = entries.map(([em, r]) => {
+      const nm = namesMap[em] ? `<b>${namesMap[em]}</b> (${ROLE_LABELS[r] || r})` : `<b>${ROLE_LABELS[r] || r}</b>`;
+      const canDelete = currentRole === "OWNER" && em !== myEmail;
+      const delBtn = canDelete
+        ? `<button type="button" class="b-pink" style="padding:4px 10px;font-size:11px;" onclick="deleteRole('${em.replace(/'/g, "\\'")}')">Sil</button>`
+        : `<span class="muted-email">${em === myEmail ? "Sən" : ""}</span>`;
+      return `<div class="role-row"><span>${nm} — <span class="muted-email">${em}</span></span>${delBtn}</div>`;
+    }).join("");
+  }
+
   window.showTab = (t) => {
     if (t === "admin" && !currentUser) t = "auth";
     ["auth","shop","wishlist","track","admin"].forEach(x => document.getElementById("tab-"+x).classList.add("hidden"));
@@ -398,7 +415,7 @@
     } else {
       currentRole = null;
     }
-    syncUserUi(); refreshOwnerSelect();
+    syncUserUi(); refreshOwnerSelect(); renderRolesList();
     if (!document.getElementById("tab-admin").classList.contains("hidden")) renderAdmin();
   });
 
@@ -410,13 +427,7 @@
       if (data.name) namesMap[d.id] = data.name;
     });
     if (currentUser && rolesMap[currentUser.email.toLowerCase()]) currentRole = rolesMap[currentUser.email.toLowerCase()];
-    syncUserUi(); refreshOwnerSelect();
-    if (rolesList) {
-      rolesList.innerHTML = Object.entries(rolesMap).map(([em, r]) => {
-        const nm = namesMap[em] ? `<b>${namesMap[em]}</b> (${ROLE_LABELS[r] || r})` : `<b>${ROLE_LABELS[r] || r}</b>`;
-        return `${nm} — <span class="muted-email">${em}</span>`;
-      }).join("<br/>") || "Rol yoxdur.";
-    }
+    syncUserUi(); refreshOwnerSelect(); renderRolesList();
     renderAdmin();
   });
 
@@ -432,6 +443,19 @@
     if (nm) payload.name = nm;
     await setDoc(doc(db, "alora_roles", em), payload, { merge: true });
     e.target.reset();
+  };
+
+  window.deleteRole = async (emailKey) => {
+    if (currentRole !== "OWNER") return alert("Yalnız Owner silə bilər.");
+    const em = String(emailKey || "").toLowerCase();
+    if (!em || em === currentUser?.email?.toLowerCase()) return alert("Öz Owner hesabını silə bilməzsən.");
+    const label = namesMap[em] ? `${namesMap[em]} (${em})` : em;
+    if (!confirm(`${label} istifadəçisini silmək istəyirsən?`)) return;
+    try {
+      await deleteDoc(doc(db, "alora_roles", em));
+    } catch (err) {
+      alert("Silinmə xətası: " + err.message);
+    }
   };
 
   function compressImageFile(file, maxDim = 900, quality = 0.78) {
