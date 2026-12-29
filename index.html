@@ -12,6 +12,7 @@
       --p-green: #DCEEE5; --p-green-d: #3E6B58;
       --p-blue: #DCEBFA; --p-blue-d: #3B628A;
       --p-purple: #E8DDF7; --p-lilac: #EFE3FA; --p-yellow: #FFF2CC; --p-yellow-d: #8A6D1B;
+      --p-gray: #ECEEF2; --p-gray-d: #5C6270;
       --ink: #373B44; --border: rgba(55, 59, 68, 0.12);
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -33,6 +34,7 @@
     .brand { font-size: 22px; font-weight: 800; letter-spacing: 3px; color: var(--p-blue-d); }
     .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button { border: none; border-radius: 12px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .b-pink { background: var(--p-pink); color: var(--p-pink-d); }
     .b-green { background: var(--p-green); color: var(--p-green-d); }
     .b-blue { background: var(--p-blue); color: var(--p-blue-d); }
@@ -44,7 +46,11 @@
     @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
     .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 20px rgba(55,59,68,0.04); }
+    .prod-card { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .prod-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(55,59,68,0.09); }
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--p-yellow); color: var(--p-yellow-d); }
+    .stock-ok { background: var(--p-green); color: var(--p-green-d); }
+    .stock-out { background: var(--p-gray); color: var(--p-gray-d); }
     .price { font-size: 18px; font-weight: 800; color: var(--p-green-d); }
     .old { font-size: 12px; text-decoration: line-through; opacity: 0.45; margin-left: 6px; }
     input, select, textarea { width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--border); font-size: 13px; margin-bottom: 8px; background: #FAF8FC; color: var(--ink); }
@@ -57,11 +63,35 @@
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
     .hidden { display: none !important; }
     .form-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
-    .gallery { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
-    .gallery img { width: 100%; min-width: 130px; height: 125px; object-fit: cover; border-radius: 12px; background: var(--p-purple); }
+    .cover-wrap { position: relative; border-radius: 14px; overflow: hidden; height: 155px; background: var(--p-purple); margin-bottom: 8px; }
+    .cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .thumb { width: 38px; height: 38px; object-fit: cover; border-radius: 8px; margin-right: 4px; }
     .log-box { font-size: 11px; background: var(--p-lilac); padding: 8px; border-radius: 10px; margin-top: 6px; }
     .muted-email { font-size: 12px; opacity: 0.72; font-weight: 500; }
+
+    /* Temu tipli məhsul modalı */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(34, 37, 46, 0.55); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 24px; padding: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.22); position: relative;
+    }
+    .modal-grid { display: grid; gap: 20px; grid-template-columns: 1.05fr 1fr; }
+    @media (max-width: 720px) { .modal-grid { grid-template-columns: 1fr; } }
+    .modal-main-img { width: 100%; height: 300px; object-fit: cover; border-radius: 16px; background: var(--p-purple); }
+    .modal-thumbs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .modal-thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 10px; cursor: pointer; border: 2px solid transparent; opacity: 0.72; }
+    .modal-thumbs img.active { border-color: var(--p-pink-d); opacity: 1; }
+    .size-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; }
+    .size-pill { padding: 7px 14px; border-radius: 11px; border: 1px solid var(--border); background: #FAF8FC; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .size-pill.active { background: var(--p-pink); color: var(--p-pink-d); border-color: var(--p-pink-d); }
+    .size-check-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: #FAF8FC; margin-bottom: 8px; }
+    .size-check-group label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .size-check-group input[type="checkbox"] { width: auto; margin: 0; }
   </style>
 </head>
 <body>
@@ -95,9 +125,14 @@
       <div>
         <div class="card" style="padding:12px;">
           <div class="row">
-            <input id="searchInput" placeholder="Məhsul axtar..." style="max-width:240px;margin:0;" oninput="renderShop()" />
-            <select id="catFilter" style="max-width:165px;margin:0;" onchange="renderShop()"></select>
-            <select id="tagFilter" style="max-width:145px;margin:0;" onchange="renderShop()">
+            <input id="searchInput" placeholder="Məhsul axtar..." style="max-width:220px;margin:0;" oninput="renderShop()" />
+            <select id="catFilter" style="max-width:155px;margin:0;" onchange="renderShop()"></select>
+            <select id="stockFilter" style="max-width:145px;margin:0;" onchange="renderShop()">
+              <option value="">Hamısı (Stok)</option>
+              <option value="IN_STOCK">Stokda var</option>
+              <option value="OUT_OF_STOCK">Bitib</option>
+            </select>
+            <select id="tagFilter" style="max-width:135px;margin:0;" onchange="renderShop()">
               <option value="">Hamısı</option><option>Yeni</option><option>Seçilmiş</option><option>Bestseller</option>
             </select>
           </div>
@@ -173,21 +208,47 @@
     </div>
 
     <div id="productsBox" class="card">
-      <h3 style="margin-top:0;color:var(--p-green-d);">Məhsullar (Çoxlu şəkil)</h3>
+      <h3 style="margin-top:0;color:var(--p-green-d);">Məhsullar (Çoxlu şəkil, Geyim ölçüsü və Stok)</h3>
       <form onsubmit="saveProduct(event)" class="form-grid">
         <input id="pId" type="hidden" />
         <input id="pName" required placeholder="Məhsul adı" />
-        <input id="pCat" required placeholder="Kateqoriya" />
+        <input id="pCat" list="catSuggestions" required placeholder="Kateqoriya (məs: Geyim)" oninput="toggleSizeBuilder()" />
+        <datalist id="catSuggestions">
+          <option value="Geyim"></option>
+          <option value="Aksesuar"></option>
+          <option value="Kosmetika"></option>
+          <option value="Ev"></option>
+        </datalist>
         <input id="pPrice" type="number" step="0.01" required placeholder="Qiymət (AZN)" />
         <input id="pSale" type="number" step="0.01" placeholder="Endirimli qiymət" />
+        <select id="pStock">
+          <option value="IN_STOCK">Stokda var</option>
+          <option value="OUT_OF_STOCK">Stokda yoxdur (Bitib)</option>
+        </select>
         <select id="pOwner"><option value="P1">Ortaq A</option><option value="P2">Ortaq B</option></select>
         <select id="pBadge"><option value="">Etiketsiz</option><option>Yeni</option><option>Seçilmiş</option><option>Bestseller</option></select>
         <input id="pImagesFiles" type="file" accept="image/*" multiple />
         <input id="pImagesUrls" placeholder="Şəkil URL-ləri (vergüllə ayır)" />
+        <textarea id="pDesc" rows="2" placeholder="Məhsul haqqında qısa təsvir (Temu modalında görünür)"></textarea>
+
+        <div id="sizeBuilderBox" class="hidden" style="grid-column: 1 / -1;">
+          <div style="font-size:12px;font-weight:700;color:var(--p-pink-d);margin-bottom:4px;">Geyim ölçülərini seç:</div>
+          <div class="size-check-group" id="sizeCheckboxes">
+            <label><input type="checkbox" value="XS" /> XS</label>
+            <label><input type="checkbox" value="S" /> S</label>
+            <label><input type="checkbox" value="M" /> M</label>
+            <label><input type="checkbox" value="L" /> L</label>
+            <label><input type="checkbox" value="XL" /> XL</label>
+            <label><input type="checkbox" value="XXL" /> XXL</label>
+          </div>
+          <input id="pCustomSizes" placeholder="Əlavə ölçülər (vergüllə, məs: 42, 44, Standart)" />
+        </div>
+
         <button class="b-blue" type="submit">Yadda saxla</button>
+        <button class="b-ghost" type="button" onclick="resetProductForm()">Formu təmizlə</button>
       </form>
       <div style="overflow-x:auto;margin-top:10px;">
-        <table><thead><tr><th>Şəkillər</th><th>Ad</th><th>Kateqoriya</th><th>Qiymət</th><th>Sahib</th><th>Əməliyyat</th></tr></thead><tbody id="productsTable"></tbody></table>
+        <table><thead><tr><th>Şəkillər</th><th>Ad</th><th>Kateqoriya / Ölçü</th><th>Qiymət</th><th>Stok</th><th>Sahib</th><th>Əməliyyat</th></tr></thead><tbody id="productsTable"></tbody></table>
       </div>
     </div>
 
@@ -205,6 +266,40 @@
       </div>
     </div>
   </section>
+</div>
+
+<!-- Temu tipli məhsul detalları modalı -->
+<div id="productModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeProductModal()">
+  <div class="modal-box">
+    <div class="row" style="margin-bottom:12px;">
+      <span id="modalCat" class="badge"></span>
+      <button class="b-ghost" onclick="closeProductModal()">✕ Bağla</button>
+    </div>
+    <div class="modal-grid">
+      <div>
+        <img id="modalMainImg" class="modal-main-img" src="" alt="" />
+        <div id="modalThumbs" class="modal-thumbs"></div>
+      </div>
+      <div>
+        <h2 id="modalTitle" style="margin:0 0 8px;"></h2>
+        <div class="row" style="margin-bottom:10px;">
+          <div id="modalPrice" class="price"></div>
+          <span id="modalStockBadge" class="badge"></span>
+        </div>
+        <p id="modalDesc" style="font-size:13px;line-height:1.5;opacity:0.85;margin-top:0;"></p>
+
+        <div id="modalSizeWrap" class="hidden">
+          <div style="font-size:13px;font-weight:700;">Ölçü seç: <span id="modalSelectedSizeLabel" style="color:var(--p-pink-d);"></span></div>
+          <div id="modalSizePills" class="size-pills"></div>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button id="modalAddBtn" class="b-pink" style="flex:1;padding:12px;">Səbətə əlavə et</button>
+          <button id="modalWishBtn" class="b-ghost" style="padding:12px;">♡</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script type="module">
@@ -229,18 +324,18 @@
   const provider = new GoogleAuthProvider();
 
   const ROLE_LABELS = { P1: "Ortaq A", P2: "Ortaq B", OWNER: "Owner", STAFF: "İşçi" };
-  const shortRole = (r) => r === "OWNER" ? "Owner" : (ROLE_LABELS[r] || r);
+  const shortRole = (r) => String(r || "").toUpperCase() === "OWNER" ? "Owner" : (ROLE_LABELS[r] || r);
+  const isClothingCat = (cat) => /^(geyim|paltar|köynək|koynek|don|şalvar|salvar|kurtka|palto|clothing)/i.test(String(cat || "").trim());
+  const isInStock = (p) => (p.stockStatus || "IN_STOCK") !== "OUT_OF_STOCK";
 
   function getDisplayName(user) {
     const em = user.email.toLowerCase();
     return namesMap[em] || user.displayName || em;
   }
-
   function userButtonText(user, role) {
     const name = getDisplayName(user);
     return role ? `${name} (${shortRole(role)})` : name;
   }
-
   function userPanelHtml(user, role) {
     const em = user.email.toLowerCase();
     const name = getDisplayName(user);
@@ -250,8 +345,9 @@
 
   let currentUser = null, currentRole = null, rolesMap = {}, namesMap = {};
   let products = [], orders = [], settlements = { P1: 0, P2: 0 };
-  let cart = JSON.parse(localStorage.getItem("alora_cart") || "{}");
+  let cart = JSON.parse(localStorage.getItem("alora_cart") || "{}"); // key: productId__SIZE
   let wish = JSON.parse(localStorage.getItem("alora_wish") || "[]");
+  let activeModalProductId = null, activeModalSize = "";
 
   window.showTab = (t) => {
     if (t === "admin" && !currentUser) t = "auth";
@@ -283,7 +379,7 @@
     const snap = await getDoc(ref);
     if (snap.exists()) {
       const data = snap.data();
-      currentRole = data.role;
+      currentRole = String(data.role || "").toUpperCase();
       if (data.name) namesMap[emailKey] = data.name;
     } else if (!Object.keys(rolesMap).length) {
       currentRole = "OWNER";
@@ -296,11 +392,10 @@
   });
 
   onSnapshot(collection(db, "alora_roles"), (snap) => {
-    rolesMap = {};
-    namesMap = {};
+    rolesMap = {}; namesMap = {};
     snap.forEach(d => {
       const data = d.data();
-      rolesMap[d.id] = data.role;
+      rolesMap[d.id] = String(data.role || "").toUpperCase();
       if (data.name) namesMap[d.id] = data.name;
     });
     if (currentUser && rolesMap[currentUser.email.toLowerCase()]) currentRole = rolesMap[currentUser.email.toLowerCase()];
@@ -340,49 +435,157 @@
     e.target.reset();
   };
 
+  window.toggleSizeBuilder = () => {
+    sizeBuilderBox.classList.toggle("hidden", !isClothingCat(pCat.value));
+  };
+
+  window.resetProductForm = () => {
+    pId.value = ""; pImagesFiles.value = ""; pDesc.value = ""; pCustomSizes.value = ""; pStock.value = "IN_STOCK";
+    sizeCheckboxes.querySelectorAll("input[type='checkbox']").forEach(cb => cb.checked = false);
+    document.querySelector("#productsBox form").reset();
+    toggleSizeBuilder();
+  };
+
+  // Temu tipli modal
+  window.openProductModal = (id) => {
+    const p = products.find(x => x.id === id);
+    if (!p) return;
+    activeModalProductId = p.id;
+    const imgs = (p.images || []).filter(Boolean);
+    const fallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='%23E8DDF7'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23373B44' font-size='26' font-family='sans-serif'%3EALORA%3C/text%3E%3C/svg%3E";
+    modalCat.textContent = p.cat || "Məhsul";
+    modalTitle.textContent = p.name;
+    modalPrice.innerHTML = `${Number(p.sale ?? p.price).toFixed(2)} AZN ${p.sale ? `<span class="old">${Number(p.price).toFixed(2)} AZN</span>` : ""}`;
+    modalDesc.textContent = p.desc || "Keyfiyyətli seçim, sürətli çatdırılma.";
+
+    const inStock = isInStock(p);
+    modalStockBadge.textContent = inStock ? "Stokda var" : "Stokda yoxdur (Bitib)";
+    modalStockBadge.className = "badge " + (inStock ? "stock-ok" : "stock-out");
+
+    modalMainImg.src = imgs[0] || fallback;
+    modalThumbs.innerHTML = imgs.map((src, i) => `<img src="${src}" class="${i===0?'active':''}" onclick="setModalImg(this, '${src.replace(/'/g, "\\'")}')" />`).join("");
+
+    const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : (isClothingCat(p.cat) ? ["S","M","L","XL"] : []);
+    if (sizes.length) {
+      modalSizeWrap.classList.remove("hidden");
+      activeModalSize = sizes[0];
+      modalSelectedSizeLabel.textContent = activeModalSize;
+      modalSizePills.innerHTML = sizes.map(sz => `<button type="button" class="size-pill ${sz===activeModalSize?'active':''}" onclick="selectModalSize(this, '${sz.replace(/'/g,"\\'")}')">${sz}</button>`).join("");
+    } else {
+      modalSizeWrap.classList.add("hidden");
+      activeModalSize = "";
+    }
+
+    modalAddBtn.disabled = !inStock;
+    modalAddBtn.textContent = inStock ? "Səbətə əlavə et" : "Stokda yoxdur";
+    modalAddBtn.onclick = () => {
+      if (!inStock) return;
+      addCart(p.id, activeModalSize);
+      closeProductModal();
+    };
+    modalWishBtn.textContent = wish.includes(p.id) ? "♥" : "♡";
+    modalWishBtn.onclick = () => { toggleWish(p.id); modalWishBtn.textContent = wish.includes(p.id) ? "♥" : "♡"; };
+
+    productModal.classList.remove("hidden");
+  };
+  window.setModalImg = (el, src) => {
+    modalMainImg.src = src;
+    modalThumbs.querySelectorAll("img").forEach(img => img.classList.remove("active"));
+    el.classList.add("active");
+  };
+  window.selectModalSize = (el, sz) => {
+    activeModalSize = sz;
+    modalSelectedSizeLabel.textContent = sz;
+    modalSizePills.querySelectorAll(".size-pill").forEach(b => b.classList.remove("active"));
+    el.classList.add("active");
+  };
+  window.closeProductModal = () => {
+    productModal.classList.add("hidden");
+    activeModalProductId = null;
+  };
+
   window.toggleWish = (id) => { wish = wish.includes(id) ? wish.filter(x=>x!==id) : [...wish,id]; localStorage.setItem("alora_wish",JSON.stringify(wish)); renderShop(); renderWish(); };
-  window.addCart = (id) => { cart[id]=(cart[id]||0)+1; localStorage.setItem("alora_cart",JSON.stringify(cart)); renderCart(); };
-  window.chCart = (id,d) => { cart[id]=(cart[id]||0)+d; if(cart[id]<=0) delete cart[id]; localStorage.setItem("alora_cart",JSON.stringify(cart)); renderCart(); };
+
+  function cartKey(id, size) { return `${id}__${size || ""}`; }
+  window.addCart = (id, size = "") => {
+    const p = products.find(x => x.id === id);
+    if (!p || !isInStock(p)) return alert("Bu məhsul stokda yoxdur.");
+    const sizes = Array.isArray(p.sizes) ? p.sizes : [];
+    const chosenSize = size || (isClothingCat(p.cat) ? (sizes[0] || "Standart") : "");
+    const key = cartKey(id, chosenSize);
+    cart[key] = (cart[key] || 0) + 1;
+    localStorage.setItem("alora_cart", JSON.stringify(cart));
+    renderCart();
+  };
+  window.chCart = (key, d) => {
+    cart[key] = (cart[key] || 0) + d;
+    if (cart[key] <= 0) delete cart[key];
+    localStorage.setItem("alora_cart", JSON.stringify(cart));
+    renderCart();
+  };
 
   function renderShop() {
     wishCount.textContent = wish.length;
-    const cats = ["Hamısı", ...new Set(products.map(p=>p.cat))];
+    const cats = ["Hamısı", ...new Set(products.map(p=>p.cat).filter(Boolean))];
     const prev = catFilter.value || "Hamısı";
     catFilter.innerHTML = cats.map(c => `<option ${c===prev?"selected":""}>${c}</option>`).join("");
-    const q = searchInput.value.toLowerCase(), c = catFilter.value, tag = tagFilter.value;
-    const list = products.filter(p => (c==="Hamısı"||p.cat===c) && (!tag||p.badge===tag) && p.name.toLowerCase().includes(q));
-    productGrid.innerHTML = list.map(p => `
-      <div class="card" style="margin:0;">
-        <div class="gallery">${(p.images?.length?p.images:[""]).map(src => src?`<img src="${src}"/>`:`<div style="width:100%;height:125px;border-radius:12px;background:var(--p-purple);display:flex;align-items:center;justify-content:center;font-size:12px;">ALORA</div>`).join("")}</div>
-        <div class="row"><span style="font-size:11px;opacity:0.7;">${p.cat}</span>${p.badge?`<span class="badge">${p.badge}</span>`:""}</div>
+    const q = searchInput.value.toLowerCase(), c = catFilter.value, st = stockFilter.value, tag = tagFilter.value;
+    const list = products.filter(p =>
+      (c==="Hamısı"||p.cat===c) &&
+      (!st || (p.stockStatus || "IN_STOCK") === st) &&
+      (!tag||p.badge===tag) &&
+      String(p.name||"").toLowerCase().includes(q)
+    );
+    productGrid.innerHTML = list.map(p => {
+      const inStock = isInStock(p);
+      const cover = p.images?.[0] || "";
+      const sizesText = Array.isArray(p.sizes) && p.sizes.length ? `<div style="font-size:11px;opacity:0.75;margin-top:4px;">Ölçülər: <b>${p.sizes.join(", ")}</b></div>` : "";
+      return `
+      <div class="card prod-card" style="margin:0;" onclick="openProductModal('${p.id}')">
+        <div class="cover-wrap">
+          ${cover ? `<img src="${cover}" alt="${p.name}" />` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">ALORA</div>`}
+        </div>
+        <div class="row">
+          <span style="font-size:11px;opacity:0.7;">${p.cat || ""}</span>
+          <span class="badge ${inStock?'stock-ok':'stock-out'}">${inStock?'Stokda var':'Bitib'}</span>
+        </div>
         <h4 style="margin:6px 0 4px;">${p.name}</h4>
+        ${p.badge?`<span class="badge" style="margin-bottom:6px;">${p.badge}</span>`:""}
         <div class="price">${Number(p.sale??p.price).toFixed(2)} AZN ${p.sale?`<span class="old">${Number(p.price).toFixed(2)} AZN</span>`:""}</div>
-        <div class="row" style="margin-top:10px;">
-          <button class="b-pink" style="flex:1;" onclick="addCart('${p.id}')">Səbətə at</button>
+        ${sizesText}
+        <div class="row" style="margin-top:10px;" onclick="event.stopPropagation()">
+          <button class="b-pink" style="flex:1;" ${inStock?"":"disabled"} onclick="addCart('${p.id}')">${inStock?"Səbətə at":"Bitib"}</button>
           <button class="b-ghost" onclick="toggleWish('${p.id}')">${wish.includes(p.id)?"♥":"♡"}</button>
         </div>
-      </div>`).join("") || "<p>Məhsul yoxdur.</p>";
+      </div>`;
+    }).join("") || "<p>Məhsul yoxdur.</p>";
     renderCart();
   }
 
   function renderWish() {
     const list = products.filter(p => wish.includes(p.id));
-    wishGrid.innerHTML = list.map(p => `<div class="card" style="margin:0;"><h4>${p.name}</h4><div class="price">${Number(p.sale??p.price).toFixed(2)} AZN</div><button class="b-pink" style="margin-top:8px;" onclick="addCart('${p.id}');showTab('shop')">Səbətə at</button></div>`).join("") || "<p>Seçilmiş yoxdur.</p>";
+    wishGrid.innerHTML = list.map(p => `<div class="card prod-card" style="margin:0;" onclick="openProductModal('${p.id}')"><h4>${p.name}</h4><div class="price">${Number(p.sale??p.price).toFixed(2)} AZN</div><span class="badge ${isInStock(p)?'stock-ok':'stock-out'}">${isInStock(p)?'Stokda var':'Bitib'}</span></div>`).join("") || "<p>Seçilmiş yoxdur.</p>";
   }
 
   function renderCart() {
     let total = 0;
-    cartList.innerHTML = Object.entries(cart).map(([id,qty])=>{
+    cartList.innerHTML = Object.entries(cart).map(([key,qty])=>{
+      const [id, size] = key.split("__");
       const p = products.find(x=>x.id===id); if(!p) return "";
       const pr = Number(p.sale??p.price); total += pr*qty;
-      return `<div class="row" style="margin-bottom:6px;"><span>${p.name}</span><span><button class="b-ghost" style="padding:2px 6px;" onclick="chCart('${id}',-1)">-</button> <b>${qty}</b> <button class="b-ghost" style="padding:2px 6px;" onclick="chCart('${id}',1)">+</button></span></div>`;
+      const sizeLbl = size ? ` <span class="badge">${size}</span>` : "";
+      return `<div class="row" style="margin-bottom:6px;"><span>${p.name}${sizeLbl}</span><span><button class="b-ghost" style="padding:2px 6px;" onclick="chCart('${key}',-1)">-</button> <b>${qty}</b> <button class="b-ghost" style="padding:2px 6px;" onclick="chCart('${key}',1)">+</button></span></div>`;
     }).join("") || "<span style='opacity:0.6;'>Səbət boşdur.</span>";
     cartTotal.textContent = total.toFixed(2) + " AZN";
   }
 
   window.placeOrder = async (e) => {
     e.preventDefault();
-    const items = Object.entries(cart).map(([id,qty])=>{ const p=products.find(x=>x.id===id); return p?{name:p.name,qty,priceSnapshot:Number(p.sale??p.price),ownerIdSnapshot:p.ownerId}:null; }).filter(Boolean);
+    const items = Object.entries(cart).map(([key,qty])=>{
+      const [id, size] = key.split("__");
+      const p = products.find(x=>x.id===id);
+      return p ? { name:p.name, size:size||null, qty, priceSnapshot:Number(p.sale??p.price), ownerIdSnapshot:p.ownerId } : null;
+    }).filter(Boolean);
     if (!items.length) return alert("Səbət boşdur!");
     const code = "ALR-" + Math.random().toString(36).substring(2,8).toUpperCase();
     await setDoc(doc(db, "alora_orders", code), {
@@ -416,14 +619,43 @@
     const uploaded = await filesToDataUrls(pImagesFiles.files);
     const urls = pImagesUrls.value.split(",").map(s=>s.trim()).filter(Boolean);
     const images = (uploaded.length||urls.length) ? [...uploaded,...urls] : (prev?.images||[]);
+
+    const checkedSizes = Array.from(sizeCheckboxes.querySelectorAll("input[type='checkbox']:checked")).map(cb => cb.value);
+    const extraSizes = pCustomSizes.value.split(",").map(s=>s.trim()).filter(Boolean);
+    const sizes = isClothingCat(pCat.value) ? [...new Set([...checkedSizes, ...extraSizes])] : [];
+
     await setDoc(doc(db, "alora_products", id), {
-      name:pName.value.trim(), cat:pCat.value.trim(), price:parseFloat(pPrice.value),
-      sale:pSale.value?parseFloat(pSale.value):null, ownerId:pOwner.value, badge:pBadge.value||null, images
+      name:pName.value.trim(),
+      cat:pCat.value.trim(),
+      price:parseFloat(pPrice.value),
+      sale:pSale.value?parseFloat(pSale.value):null,
+      stockStatus:pStock.value || "IN_STOCK",
+      sizes,
+      desc:pDesc.value.trim(),
+      ownerId:pOwner.value,
+      badge:pBadge.value||null,
+      images
     });
-    pId.value=""; pImagesFiles.value=""; e.target.reset();
+    resetProductForm();
   };
 
-  window.editProduct = (id) => { const p=products.find(x=>x.id===id); if(!p)return; pId.value=p.id; pName.value=p.name; pCat.value=p.cat; pPrice.value=p.price; pSale.value=p.sale??""; pOwner.value=p.ownerId; pBadge.value=p.badge??""; };
+  window.editProduct = (id) => {
+    const p = products.find(x=>x.id===id); if(!p)return;
+    pId.value=p.id; pName.value=p.name; pCat.value=p.cat; pPrice.value=p.price;
+    pSale.value=p.sale??""; pStock.value=p.stockStatus||"IN_STOCK"; pDesc.value=p.desc||"";
+    pOwner.value=p.ownerId; pBadge.value=p.badge??"";
+    toggleSizeBuilder();
+    const preset = ["XS","S","M","L","XL","XXL"];
+    const pSizes = Array.isArray(p.sizes) ? p.sizes : [];
+    sizeCheckboxes.querySelectorAll("input[type='checkbox']").forEach(cb => cb.checked = pSizes.includes(cb.value));
+    pCustomSizes.value = pSizes.filter(s => !preset.includes(s)).join(", ");
+  };
+
+  window.toggleStockQuick = async (id, nextStock) => {
+    if (currentRole !== "OWNER") return alert("Yalnız Owner stok dəyişə bilər.");
+    await setDoc(doc(db, "alora_products", id), { stockStatus: nextStock }, { merge: true });
+  };
+
   window.updOrder = async (code, field, val) => { await setDoc(doc(db,"alora_orders",code), { [field]:val }, { merge:true }); };
   window.payPartner = async (id) => {
     const amt = parseFloat(prompt("Köçürülən məbləğ (AZN):","0"));
@@ -467,15 +699,31 @@
     else if (isStaff) adminStats.innerHTML = `<div class="stat"><div class="lbl">Sifarişlər</div><div class="val">${orders.length}</div></div>`;
     else { const s=p[r], paid=settlements[r]||0, net=s.sales-s.fee; adminStats.innerHTML = `<div class="stat"><div class="lbl">Satış</div><div class="val">${s.sales.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Kuryer 25%</div><div class="val">${s.fee.toFixed(2)} AZN</div></div><div class="stat"><div class="lbl">Qalan</div><div class="val">${(net-paid).toFixed(2)} AZN</div></div>`; }
 
-    productsTable.innerHTML = products.filter(pr=>isOwner||pr.ownerId===r).map(pr=>`
-      <tr><td>${(pr.images||[]).slice(0,3).map(s=>`<img class="thumb" src="${s}"/>`).join("")||"—"}</td><td><b>${pr.name}</b></td><td>${pr.cat}</td><td>${pr.sale??pr.price} AZN</td><td>${ROLE_LABELS[pr.ownerId]}</td><td>${isOwner?`<button class="b-ghost" onclick="editProduct('${pr.id}')">Redaktə</button>`:""}</td></tr>`).join("");
+    productsTable.innerHTML = products.filter(pr=>isOwner||pr.ownerId===r).map(pr=>{
+      const inStock = isInStock(pr);
+      const szText = Array.isArray(pr.sizes)&&pr.sizes.length ? `<br/><span style="opacity:0.7;">Ölçü: ${pr.sizes.join(", ")}</span>` : "";
+      return `<tr>
+        <td>${(pr.images||[]).slice(0,3).map(s=>`<img class="thumb" src="${s}"/>`).join("")||"—"}</td>
+        <td><b>${pr.name}</b></td>
+        <td>${pr.cat}${szText}</td>
+        <td>${pr.sale??pr.price} AZN</td>
+        <td>
+          ${isOwner ? `<select onchange="toggleStockQuick('${pr.id}', this.value)" style="margin:0;">
+            <option value="IN_STOCK" ${inStock?'selected':''}>Stokda var</option>
+            <option value="OUT_OF_STOCK" ${!inStock?'selected':''}>Bitib</option>
+          </select>` : (inStock?"Stokda var":"Bitib")}
+        </td>
+        <td>${ROLE_LABELS[pr.ownerId]}</td>
+        <td>${isOwner?`<button class="b-ghost" onclick="editProduct('${pr.id}')">Redaktə</button>`:""}</td>
+      </tr>`;
+    }).join("");
 
     const vis = orders.filter(o=>isOwner||isStaff||o.items.some(it=>it.ownerIdSnapshot===r));
     ordersTable.innerHTML = vis.map(o=>{
       const fee = o.items.filter(it=>isOwner||it.ownerIdSnapshot===r).reduce((s,it)=>(o.deliverer==="COURIER"?it.qty*it.priceSnapshot*0.25:0),0);
       return `<tr>
         <td><b>${o.code}</b></td><td>${o.name} ${o.surname}<br/><span style="opacity:0.65;">${o.phone}</span></td>
-        <td>${o.items.filter(it=>isOwner||isStaff||it.ownerIdSnapshot===r).map(it=>`${it.name} x${it.qty}`).join("<br/>")}</td>
+        <td>${o.items.filter(it=>isOwner||isStaff||it.ownerIdSnapshot===r).map(it=>`${it.name}${it.size?` (<b>${it.size}</b>)`:""} x${it.qty}`).join("<br/>")}</td>
         <td>${isOwner?`<select onchange="updOrder('${o.code}','deliverer',this.value)" style="margin:0;"><option value="COURIER" ${o.deliverer==='COURIER'?'selected':''}>Kuryer (25%)</option><option value="PARTNERS" ${o.deliverer==='PARTNERS'?'selected':''}>Ortaqlar (0%)</option></select>`:(o.deliverer==="COURIER"?"Kuryer":"Ortaqlar")}</td>
         <td>${isStaff?"—":fee.toFixed(2)+" AZN"}</td>
         <td><select onchange="updOrder('${o.code}','status',this.value)" style="margin:0;">${["Yeni sifariş","Təsdiqləndi","Hazırlanır","Hazırdır","Təhvil verildi","Ləğv edildi","Geri qaytarıldı"].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join("")}</select></td>
