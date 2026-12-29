@@ -61,6 +61,7 @@
     .gallery img { width: 100%; min-width: 130px; height: 125px; object-fit: cover; border-radius: 12px; background: var(--p-purple); }
     .thumb { width: 38px; height: 38px; object-fit: cover; border-radius: 8px; margin-right: 4px; }
     .log-box { font-size: 11px; background: var(--p-lilac); padding: 8px; border-radius: 10px; margin-top: 6px; }
+    .muted-email { font-size: 12px; opacity: 0.72; font-weight: 500; }
   </style>
 </head>
 <body>
@@ -83,7 +84,7 @@
   <section id="tab-auth" class="hidden">
     <div class="card" style="max-width:460px;margin:24px auto;text-align:center;">
       <h3 style="margin-top:0;color:var(--p-blue-d);">İdarəetmə Panelinə Giriş</h3>
-      <p style="font-size:13px;opacity:0.78;">Google hesabınla daxil ol. İlk daxil olan Gmail avtomatik <b>Sahib (Owner)</b> rolunu alır; ortaqları paneldən əlavə edə bilərsən.</p>
+      <p style="font-size:13px;opacity:0.78;">Google hesabınla daxil ol. İlk daxil olan Gmail avtomatik <b>Sahib (Owner)</b> rolunu alır; ortaqları və görünən adları paneldən əlavə edə bilərsən.</p>
       <button class="b-green" style="width:100%;padding:12px;" onclick="loginGoogle()">Google / Gmail ilə daxil ol</button>
       <div id="authMsg" style="font-size:12px;color:var(--p-pink-d);margin-top:10px;"></div>
     </div>
@@ -148,7 +149,7 @@
   <section id="tab-admin" class="hidden">
     <div class="card">
       <div class="row">
-        <strong id="activeUserLabel" style="color:var(--p-blue-d);"></strong>
+        <div id="activeUserLabel" style="color:var(--p-blue-d);font-weight:700;"></div>
         <button class="b-yellow" onclick="exportCSV()">CSV</button>
       </div>
     </div>
@@ -156,9 +157,10 @@
     <div id="adminStats" class="stat-grid"></div>
 
     <div id="usersBox" class="card">
-      <h3 style="margin-top:0;color:var(--p-blue-d);">Rol İdarəetməsi (Gmail)</h3>
+      <h3 style="margin-top:0;color:var(--p-blue-d);">Rol İdarəetməsi (Gmail + Görünən Ad)</h3>
       <form onsubmit="saveRole(event)" class="form-grid">
         <input id="rEmail" type="email" required placeholder="ortaq@gmail.com" />
+        <input id="rName" placeholder="Görünən ad (məs: Zümral)" />
         <select id="rRole">
           <option value="OWNER">Sahib (Owner)</option>
           <option value="P1">Ortaq A</option>
@@ -228,12 +230,25 @@
 
   const ROLE_LABELS = { P1: "Ortaq A", P2: "Ortaq B", OWNER: "Owner", STAFF: "İşçi" };
   const shortRole = (r) => r === "OWNER" ? "Owner" : (ROLE_LABELS[r] || r);
-  const userBadgeText = (user, role) => {
-    const baseName = user.displayName || user.email;
-    return role ? `${baseName} (${shortRole(role)})` : baseName;
-  };
 
-  let currentUser = null, currentRole = null, rolesMap = {};
+  function getDisplayName(user) {
+    const em = user.email.toLowerCase();
+    return namesMap[em] || user.displayName || em;
+  }
+
+  function userButtonText(user, role) {
+    const name = getDisplayName(user);
+    return role ? `${name} (${shortRole(role)})` : name;
+  }
+
+  function userPanelHtml(user, role) {
+    const em = user.email.toLowerCase();
+    const name = getDisplayName(user);
+    const roleText = role ? ` (${shortRole(role)})` : "";
+    return `${name}${roleText} <span class="muted-email">• Google: ${em}</span>`;
+  }
+
+  let currentUser = null, currentRole = null, rolesMap = {}, namesMap = {};
   let products = [], orders = [], settlements = { P1: 0, P2: 0 };
   let cart = JSON.parse(localStorage.getItem("alora_cart") || "{}");
   let wish = JSON.parse(localStorage.getItem("alora_wish") || "[]");
@@ -256,7 +271,7 @@
   window.logoutGoogle = () => signOut(auth);
 
   function syncUserUi() {
-    panelBtn.textContent = currentUser ? userBadgeText(currentUser, currentRole) : "Gmail ilə Giriş / Panel";
+    panelBtn.textContent = currentUser ? userButtonText(currentUser, currentRole) : "Gmail ilə Giriş / Panel";
     logoutBtn.classList.toggle("hidden", !currentUser);
   }
 
@@ -267,7 +282,9 @@
     const ref = doc(db, "alora_roles", emailKey);
     const snap = await getDoc(ref);
     if (snap.exists()) {
-      currentRole = snap.data().role;
+      const data = snap.data();
+      currentRole = data.role;
+      if (data.name) namesMap[emailKey] = data.name;
     } else if (!Object.keys(rolesMap).length) {
       currentRole = "OWNER";
       await setDoc(ref, { email: emailKey, role: "OWNER" });
@@ -280,10 +297,20 @@
 
   onSnapshot(collection(db, "alora_roles"), (snap) => {
     rolesMap = {};
-    snap.forEach(d => rolesMap[d.id] = d.data().role);
+    namesMap = {};
+    snap.forEach(d => {
+      const data = d.data();
+      rolesMap[d.id] = data.role;
+      if (data.name) namesMap[d.id] = data.name;
+    });
     if (currentUser && rolesMap[currentUser.email.toLowerCase()]) currentRole = rolesMap[currentUser.email.toLowerCase()];
     syncUserUi();
-    if (rolesList) rolesList.innerHTML = Object.entries(rolesMap).map(([em,r]) => `${em} → <b>${ROLE_LABELS[r]||r}</b>`).join("<br/>") || "Rol yoxdur.";
+    if (rolesList) {
+      rolesList.innerHTML = Object.entries(rolesMap).map(([em, r]) => {
+        const nm = namesMap[em] ? `<b>${namesMap[em]}</b> (${ROLE_LABELS[r] || r})` : `<b>${ROLE_LABELS[r] || r}</b>`;
+        return `${nm} — <span class="muted-email">${em}</span>`;
+      }).join("<br/>") || "Rol yoxdur.";
+    }
     renderAdmin();
   });
 
@@ -306,7 +333,10 @@
     e.preventDefault();
     if (currentRole !== "OWNER") return alert("Yalnız Owner rol təyin edə bilər.");
     const em = rEmail.value.trim().toLowerCase();
-    await setDoc(doc(db, "alora_roles", em), { email: em, role: rRole.value });
+    const nm = rName.value.trim();
+    const payload = { email: em, role: rRole.value };
+    if (nm) payload.name = nm;
+    await setDoc(doc(db, "alora_roles", em), payload, { merge: true });
     e.target.reset();
   };
 
@@ -423,11 +453,11 @@
   function renderAdmin() {
     if (!currentUser) return;
     if (!currentRole) {
-      activeUserLabel.textContent = `${userBadgeText(currentUser, null)} — Bu Gmail hələ panelə təyin olunmayıb.`;
+      activeUserLabel.innerHTML = `${userPanelHtml(currentUser, null)} — Bu Gmail hələ panelə təyin olunmayıb.`;
       return;
     }
     const r = currentRole, isOwner = r==="OWNER", isStaff = r==="STAFF";
-    activeUserLabel.textContent = userBadgeText(currentUser, r);
+    activeUserLabel.innerHTML = userPanelHtml(currentUser, r);
     usersBox.classList.toggle("hidden", !isOwner);
     productsBox.classList.toggle("hidden", !isOwner);
     financeBox.classList.toggle("hidden", isStaff);
